@@ -3,7 +3,6 @@
 
 #include <chrono>
 #include <assert.h>
-
 #include <queue>
 #include <mutex>
 
@@ -215,124 +214,126 @@ struct StateMapRowEx {
  * @brief FStateMachine implementation of State Machine
  */
 class FStateMachine {
-public:
-
-    enum { INITIAL_FSM_STATE = 0xFF};
-
-    /**
-     * @param[in] maxStates - the maximum number of state machine states.
-     * @param[in] initialState - defaults to zero
-     * @param[in] name -  name of FSM class, helps with debugging
-     */
-    FStateMachine(uint8_t maxStates, uint8_t initialState = 0, const char* name = nullptr);
-
-    virtual ~FStateMachine() {}
-
-    /**
-     * Gets the current state machine state.
-     * @return Current state machine state.
-     */
-    uint8_t GetCurrentState()
-    {
-        return m_currentState;
-    }
-
-    /// Gets the maximum number of state machine states.
-    /// @return The maximum state machine states.
-    uint8_t GetMaxStates()
-    {
-        return MAX_STATES;
-    }
-
-    /**
-     * transitions state machine to initial state
-    */
-    fsm_error_t init();
-
-    /**
-     * state machine run function, it executes the current state function
-     * if no event is available it generates an FSM_RUN_SIGNAL to the current state function
-     * this implementation is non blocking, executes only once, to use in a threaded tight loop
-     * you will have to wrap this function in a tight while loop
-    */
-    fsm_error_t run();
-
-protected:
-    /**
-     * @brief Transition from current state to new state
-     * 
-     * @param new_State state to transition to
-     * @return fsm_error_t operation status
-     */
-    fsm_error_t FSM_TRANS(uint8_t new_State);
-
-    /**
-     * @brief Get the elapsed time since entering the current state
-     * 
-     * @return std::chrono::time_point<std::chrono::steady_clock> time point of now
-     */
-    std::chrono::time_point<std::chrono::steady_clock> GetStateElapsedTime();
-
-    /**
-     * @brief Post an event to the state machine event queue.
-     * 
-     * @param ev event to post
-     */
-    void post_event(const FSMEvent* ev);
-
-    /**
-     * @brief Pop an event from the state machine event queue.
-     * 
-     * @return FSMEvent* event popped from queue
-     */
-    FSMEvent* pop_event(void);
-  
-
-private:
-
-    /* Queue for events sent to the state machine */
-    std::queue<const FSMEvent*> m_eventQueue;
-
-    /* Mutex for protecting the event queue */
-    std::mutex m_eventQueueMutex;
-
-    /// The maximum number of state machine states.
-    const uint8_t MAX_STATES;
-
-    // initial state of State Machine
-    uint8_t m_initialState;
-
-    /// The current state machine state.
-    uint8_t m_currentState;
-
-    /// The new state the state machine has yet to transition to.
-    uint8_t m_newState;
-
-    const char* m_FSMName = "FSM";
-
-    /**< Timer for tracking state duration */
-    std::chrono::time_point<std::chrono::steady_clock> m_stateTimer = {};
-
-    /**< Flag indicating whether the FSM has been initialized  */
-    bool m_initialized = false;
 
 
-    /// Gets the state map as defined in the derived class. The BEGIN_STATE_MAP,
-    /// STATE_MAP_ENTRY and END_STATE_MAP macros are used to assist in creating the
-    /// map.
-    /// @return An array of StateMapRow pointers with the array size MAX_STATES
-    virtual const StateMapRow* GetStateMap() = 0;
+    private:
+
+        /* Queue for events sent to the state machine */
+        std::queue<const FSMEvent*> m_eventQueue;
+
+        /* Mutex for protecting the event queue */
+        std::mutex m_eventQueueMutex;
+
+        /// The maximum number of state machine states.
+        const uint8_t MAX_STATES;
+
+        // initial state of State Machine
+        uint8_t m_initialState;
+
+        /// The current state machine state.
+        uint8_t m_currentState;
+
+        /// The new state the state machine has yet to transition to.
+        uint8_t m_newState;
+
+        const char* m_FSMName = "FSM";
+
+        /**< Timer for tracking state duration */
+        std::chrono::time_point<std::chrono::steady_clock> m_stateTimer = {};
+
+        /**< Flag indicating whether the FSM has been initialized  */
+        bool m_initialized = false;
 
 
-    /// Set a new current state.
-    /// @param[in] newState - the new state.
-    void SetCurrentState(uint8_t newState)
-    {
-        m_currentState = newState;
-    }
+        /// Gets the state map as defined in the derived class. The BEGIN_STATE_MAP,
+        /// STATE_MAP_ENTRY and END_STATE_MAP macros are used to assist in creating the
+        /// map.
+        /// @return An array of StateMapRow pointers with the array size MAX_STATES
+        virtual const StateMapRow* GetStateMap() = 0;
 
-    /// State machine engine
-    void StateEngine(const StateMapRow* const pStateMap);
+
+        /// Set a new current state.
+        /// @param[in] newState - the new state.
+        void SetCurrentState(uint8_t newState)
+        {
+            m_currentState = newState;
+        }
+
+        /// State machine engine
+        void StateEngine(const StateMapRow* const pStateMap);
+
+    protected:
+        /**
+         * @brief Transition from current state to new state
+         * 
+         * @param new_State state to transition to
+         * @return fsm_error_t operation status
+         */
+        fsm_error_t FSM_TRANS(uint8_t new_State);
+
+        /**
+         * @brief Get the elapsed time since entering the current state
+         * 
+         * @return std::chrono::time_point<std::chrono::steady_clock> time point of now
+         */
+        std::chrono::time_point<std::chrono::steady_clock> GetStateElapsedTime();  
+
+
+    public:
+
+        enum { INITIAL_FSM_STATE = 0xFF};
+
+        /**
+         * @param[in] maxStates - the maximum number of state machine states.
+         * @param[in] initialState - defaults to zero
+         * @param[in] name -  name of FSM class, helps with debugging
+         */
+        FStateMachine(uint8_t maxStates, uint8_t initialState = 0, const char* name = nullptr);
+
+        virtual ~FStateMachine() {}
+
+        /**
+         * Gets the current state machine state.
+         * @return Current state machine state.
+         */
+        uint8_t GetCurrentState()
+        {
+            return m_currentState;
+        }
+
+        /// Gets the maximum number of state machine states.
+        /// @return The maximum state machine states.
+        uint8_t GetMaxStates()
+        {
+            return MAX_STATES;
+        }
+
+        /**
+         * transitions state machine to initial state
+        */
+        fsm_error_t init();
+
+        /**
+         * state machine run function, it executes the current state function
+         * if no event is available it generates an FSM_RUN_SIGNAL to the current state function
+         * this implementation is non blocking, executes only once, to use in a threaded tight loop
+         * you will have to wrap this function in a tight while loop
+        */
+        fsm_error_t run();
+
+        /**
+         * @brief Post an event to the state machine event queue.
+         * 
+         * @param ev event to post
+         */
+        void post_event(const FSMEvent* ev);
+
+        /**
+         * @brief Pop an event from the state machine event queue.
+         * 
+         * @return FSMEvent* event popped from queue
+         */
+        FSMEvent* pop_event(void);
 
 };
 
