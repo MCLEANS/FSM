@@ -21,7 +21,7 @@ void FSMEventDispatcher::unsubscribe(unsigned int signal, FStateMachine* fsm)
     list.erase(std::remove(list.begin(), list.end(), fsm), list.end());
 }
 
-void FSMEventDispatcher::dispatch(FSMEvent* ev)
+void FSMEventDispatcher::dispatch(FSMEventPtr ev)
 {
     std::lock_guard<std::mutex> lock(m_mutex);
 

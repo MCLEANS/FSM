@@ -5,6 +5,7 @@
 #include <assert.h>
 #include <queue>
 #include <mutex>
+#include <memory>
 
 typedef enum fsm_errors {
     FSM_OK,
@@ -51,6 +52,8 @@ public:
 };
 
 typedef FSMEvent NoEventData;
+
+typedef std::shared_ptr<const FSMEvent> FSMEventPtr;
 
 class FStateMachine;
 
@@ -219,7 +222,7 @@ class FStateMachine {
     private:
 
         /* Queue for events sent to the state machine */
-        std::queue<const FSMEvent*> m_eventQueue;
+        std::queue<FSMEventPtr> m_eventQueue;
 
         /* Mutex for protecting the event queue */
         std::mutex m_eventQueueMutex;
@@ -278,6 +281,20 @@ class FStateMachine {
          */
         std::chrono::time_point<std::chrono::steady_clock> GetStateElapsedTime();  
 
+        /**
+         * @brief Subscribe the FSM to a signal
+         * 
+         * @param signal signal to subscribe to
+         */
+        void subscribe_signal(unsigned int signal);
+
+        /**
+         * @brief unsubscribe the FSM from a signal
+         * 
+         * @param signal signal to unsubscribe from
+         */
+        void unsubscribe_signal(unsigned int signal);
+      
 
     public:
 
@@ -326,14 +343,16 @@ class FStateMachine {
          * 
          * @param ev event to post
          */
-        void post_event(const FSMEvent* ev);
+        void post_event(FSMEventPtr ev);
 
         /**
          * @brief Pop an event from the state machine event queue.
          * 
-         * @return FSMEvent* event popped from queue
+         * @return FSMEventPtr event popped from queue
          */
-        FSMEvent* pop_event(void);
+        FSMEventPtr pop_event(void);
+
+
 
 };
 

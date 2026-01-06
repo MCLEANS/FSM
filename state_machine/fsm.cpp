@@ -1,6 +1,7 @@
 #include <stdio.h>
 
 #include <fsm.h>
+#include <../dispatcher/event_dispatcher.h>
 
 FStateMachine::FStateMachine(uint8_t maxStates, uint8_t initialState, const char* name) :
         MAX_STATES(maxStates),
@@ -39,27 +40,38 @@ fsm_error_t FStateMachine::FSM_TRANS(uint8_t new_State)
 
 std::chrono::time_point<std::chrono::steady_clock> FStateMachine::GetStateElapsedTime()
 {
-    return std::chrono::steady_clock::now();//(std::chrono::steady_clock::now() - m_stateTimer);
+    return std::chrono::steady_clock::now() ;
 }
 
-void FStateMachine::post_event(const FSMEvent* ev)
+void FStateMachine::post_event(FSMEventPtr ev)
 {
     std::lock_guard<std::mutex> lock(m_eventQueueMutex);
     m_eventQueue.push(ev);
 }
 
-FSMEvent* FStateMachine::pop_event(void)
+FSMEventPtr FStateMachine::pop_event(void)
 {
     std::lock_guard<std::mutex> lock(m_eventQueueMutex);
     if (m_eventQueue.empty()) {
         return nullptr;
     }
 
-    FSMEvent* ev = const_cast<FSMEvent*>(m_eventQueue.front());
+    FSMEventPtr ev = m_eventQueue.front();
     m_eventQueue.pop();
 
     return ev;
 }
+
+void FStateMachine::subscribe_signal(unsigned int signal)
+{
+    FSMEventDispatcher::get_instance()->subscribe(signal, this);
+}
+
+void FStateMachine::unsubscribe_signal(unsigned int signal)
+{
+    FSMEventDispatcher::get_instance()->unsubscribe(signal, this);
+}
+
 
 //----------------------------------------------------------------------------
 // StateEngine
@@ -75,7 +87,7 @@ void FStateMachine::StateEngine(const StateMapRow* const pStateMap)
     //check if theres a transition
     if (m_newState != m_currentState) {
 
-        printf("[TRANS] %u -> %u \n", m_currentState, m_newState);
+        printf("[%s] - [TRANS] %u -> %u \n",m_FSMName, m_currentState, m_newState);
 
         // Error check that the new state is valid before proceeding
         assert(m_newState < MAX_STATES);
@@ -100,7 +112,13 @@ void FStateMachine::StateEngine(const StateMapRow* const pStateMap)
         m_initialized =  true;
     }
 
-    //@todo get events from event queue
+    FSMEventPtr ev;
+
+    while ((ev = pop_event()) != nullptr) {
+
+        state->InvokeStateAction(this, ev.get());
+    }
+
     FSMEvent exec_event(FSM_RUN_SIGNAL);
     state->InvokeStateAction(this, &exec_event);
 

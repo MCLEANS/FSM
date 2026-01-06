@@ -46,7 +46,7 @@ class FSMEventDispatcher {
          * 
          * @param ev event to dispatch
          */
-        void dispatch(FSMEvent* ev);
+        void dispatch(FSMEventPtr ev);
 
 };
 
